@@ -83,26 +83,14 @@ MOE_BACKEND = "triton"
 # Container image
 # --------------------------------------------------------------------------- #
 
-vllm_image = (
-    modal.Image.from_registry(
-        "nvidia/cuda:12.9.0-devel-ubuntu22.04", add_python="3.12"
-    )
-    .entrypoint([])  # remove the default CUDA entrypoint
-    .uv_pip_install(
-        f"vllm=={VLLM_VERSION}",
-        "huggingface_hub",
-    )
-    .env(
-        {
-            # huggingface_hub 1.x downloads via hf-xet (bundled with vLLM); the
-            # old hf_transfer extra was removed, and enabling it without the
-            # package installed makes downloads fail. HF_XET_HIGH_PERFORMANCE
-            # speeds up the xet transfers instead.
-            "HF_XET_HIGH_PERFORMANCE": "1",
-            "VLLM_LOG_STATS_INTERVAL": "1",
-        }
-    )
-)
+vllm_image = (modal.Image.from_registry("nvidia/cuda:12.9.0-devel-ubuntu22.04", add_python="3.12").entrypoint(
+    [])  # remove the default CUDA entrypoint
+.uv_pip_install(f"vllm=={VLLM_VERSION}", "huggingface_hub", ).env(
+    {  # huggingface_hub 1.x downloads via hf-xet (bundled with vLLM); the
+        # old hf_transfer extra was removed, and enabling it without the
+        # package installed makes downloads fail. HF_XET_HIGH_PERFORMANCE
+        # speeds up the xet transfers instead.
+        "HF_XET_HIGH_PERFORMANCE": "1", "VLLM_LOG_STATS_INTERVAL": "1", }))
 
 # Persist the downloaded weights (~61 GB) and vLLM's compile cache across runs,
 # so the model is fetched once and subsequent cold starts are fast.
@@ -136,17 +124,12 @@ _secrets.append(modal.Secret.from_dict({"SERVE_MODEL_NAME": MODEL_NAME}))
 # --------------------------------------------------------------------------- #
 
 
-@app.function(
-    image=vllm_image,
-    gpu=f"{GPU_TYPE}:{N_GPU}",
-    scaledown_window=15 * MINUTES,  # stay warm 15 min after the last request
-    timeout=30 * MINUTES,  # generous, to cover the first-time weight download
-    volumes={
-        "/root/.cache/huggingface": hf_cache_vol,
-        "/root/.cache/vllm": vllm_cache_vol,
-    },
-    secrets=_secrets,  # HF token, only if HF_SECRET_NAME is set (see above)
-)
+@app.function(image=vllm_image, gpu=f"{GPU_TYPE}:{N_GPU}", scaledown_window=15 * MINUTES,
+              # stay warm 15 min after the last request
+              timeout=30 * MINUTES,  # generous, to cover the first-time weight download
+              volumes={"/root/.cache/huggingface": hf_cache_vol, "/root/.cache/vllm": vllm_cache_vol, },
+              secrets=_secrets,  # HF token, only if HF_SECRET_NAME is set (see above)
+              )
 @modal.concurrent(max_inputs=32)  # vLLM batches concurrent requests on one GPU
 @modal.web_server(port=VLLM_PORT, startup_timeout=30 * MINUTES)
 def serve():
@@ -156,33 +139,11 @@ def serve():
     # back to the module-level default if the Secret is somehow absent.
     model_name = os.environ.get("SERVE_MODEL_NAME", MODEL_NAME)
 
-    cmd = [
-        "vllm",
-        "serve",
-        model_name,
-        "--revision",
-        MODEL_REVISION,
-        # Expose both the full repo name and a short "qwen3-coder" alias.
-        "--served-model-name",
-        model_name,
-        "qwen3-coder",
-        "--host",
-        "0.0.0.0",
-        "--port",
-        str(VLLM_PORT),
-        "--api-key",
-        API_KEY,
-        "--tensor-parallel-size",
-        str(N_GPU),
-        "--max-model-len",
-        str(MAX_MODEL_LEN),
-        "--gpu-memory-utilization",
-        "0.90",
-        "--moe-backend",
-        MOE_BACKEND,
-        "--uvicorn-log-level",
-        "info",
-    ]
+    cmd = ["vllm", "serve", model_name, "--revision", MODEL_REVISION,
+           # Expose both the full repo name and a short "qwen3-coder" alias.
+           "--served-model-name", model_name, "qwen3-coder", "--host", "0.0.0.0", "--port", str(VLLM_PORT), "--api-key",
+           API_KEY, "--tensor-parallel-size", str(N_GPU), "--max-model-len", str(MAX_MODEL_LEN),
+           "--gpu-memory-utilization", "0.90", "--moe-backend", MOE_BACKEND, "--uvicorn-log-level", "info", ]
     cmd += ["--enforce-eager"] if FAST_BOOT else ["--no-enforce-eager"]
 
     # Pass argv as a list (no shell=True): the command is built from constants,

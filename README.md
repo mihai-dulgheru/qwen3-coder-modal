@@ -96,19 +96,19 @@ notepad .env        # set MODAL_VLLM_URL to your endpoint
 
 `.env` keys read by the **client** (`test_client.py`):
 
-| Key | Meaning |
-| --- | --- |
+| Key              | Meaning                                                                                                                                     |
+|------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
 | `MODAL_VLLM_URL` | The endpoint from `modal serve`/`modal deploy`. `modal serve` URLs end in `-dev`; `modal deploy` drops it. The client appends `/v1` itself. |
-| `VLLM_API_KEY` | Bearer token; must match `API_KEY` in `serve_vllm.py`. |
-| `VLLM_MODEL` | Served model name (`qwen3-coder`, or `qwen3-coder:30b` for Ollama). |
+| `VLLM_API_KEY`   | Bearer token; must match `API_KEY` in `serve_vllm.py`.                                                                                      |
+| `VLLM_MODEL`     | Served model name (`qwen3-coder`, or `qwen3-coder:30b` for Ollama).                                                                         |
 
 Optional `.env` keys read by the **server** (`serve_vllm.py` also loads `.env`):
 
-| Key | Meaning |
-| --- | --- |
-| `HF_SECRET_NAME` | HuggingFace token secret name. Defaults to `huggingface-secret`; set `""` to run unauthenticated. |
-| `VLLM_SERVE_MODEL` | Override the served model (e.g. the tiny smoke-test model). |
-| `VLLM_SERVE_GPU` | Override the GPU type (e.g. `L4`). |
+| Key                | Meaning                                                                                           |
+|--------------------|---------------------------------------------------------------------------------------------------|
+| `HF_SECRET_NAME`   | HuggingFace token secret name. Defaults to `huggingface-secret`; set `""` to run unauthenticated. |
+| `VLLM_SERVE_MODEL` | Override the served model (e.g. the tiny smoke-test model).                                       |
+| `VLLM_SERVE_GPU`   | Override the GPU type (e.g. `L4`).                                                                |
 
 > Server keys in `.env` **persist across runs** (unlike per-session shell vars).
 > Comment out `VLLM_SERVE_MODEL` / `VLLM_SERVE_GPU` before the real 30B run.
@@ -236,11 +236,11 @@ Edit the constants at the top of `serve_vllm.py`:
 or from `.env` (it loads `.env` on startup, just like the client) — so you can
 change behavior per run without editing the file:
 
-| Env var | Overrides | Example |
-| --- | --- | --- |
-| `VLLM_SERVE_MODEL` | `MODEL_NAME` | `Qwen/Qwen2.5-Coder-0.5B-Instruct` (smoke test) |
-| `VLLM_SERVE_GPU` | `GPU_TYPE` | `L4`, `A100-40GB`, `H200` |
-| `HF_SECRET_NAME` | HuggingFace token secret name (default `huggingface-secret`; `""` = unauthenticated) | `huggingface-secret` |
+| Env var            | Overrides                                                                            | Example                                         |
+|--------------------|--------------------------------------------------------------------------------------|-------------------------------------------------|
+| `VLLM_SERVE_MODEL` | `MODEL_NAME`                                                                         | `Qwen/Qwen2.5-Coder-0.5B-Instruct` (smoke test) |
+| `VLLM_SERVE_GPU`   | `GPU_TYPE`                                                                           | `L4`, `A100-40GB`, `H200`                       |
+| `HF_SECRET_NAME`   | HuggingFace token secret name (default `huggingface-secret`; `""` = unauthenticated) | `huggingface-secret`                            |
 
 **Shell vs `.env` — mind the lifetime:** shell vars are per-PowerShell-session
 (close the terminal, or `Remove-Item Env:NAME`, to reset). Values in `.env`
@@ -250,11 +250,11 @@ model. A shell var set in the current session overrides the `.env` value.
 
 ## Two different credentials (don't confuse them)
 
-| | Endpoint API key | HuggingFace token |
-| --- | --- | --- |
-| **What it guards** | Calls to *your* Modal endpoint | *Downloading the model* from huggingface.co |
-| **Set in** | `API_KEY` in `serve_vllm.py` → sent by the client via `VLLM_API_KEY` (`.env`) | `HF_TOKEN`, via a Modal Secret |
-| **Symptom if wrong/missing** | `401 Unauthorized` from the client | `Warning: You are sending unauthenticated requests to the HF Hub` |
+|                              | Endpoint API key                                                              | HuggingFace token                                                 |
+|------------------------------|-------------------------------------------------------------------------------|-------------------------------------------------------------------|
+| **What it guards**           | Calls to *your* Modal endpoint                                                | *Downloading the model* from huggingface.co                       |
+| **Set in**                   | `API_KEY` in `serve_vllm.py` → sent by the client via `VLLM_API_KEY` (`.env`) | `HF_TOKEN`, via a Modal Secret                                    |
+| **Symptom if wrong/missing** | `401 Unauthorized` from the client                                            | `Warning: You are sending unauthenticated requests to the HF Hub` |
 
 The warning you saw is the **second** one — it's about HuggingFace, not your
 endpoint, and is harmless for this public model. To silence it (and lift HF
